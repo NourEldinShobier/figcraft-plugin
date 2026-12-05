@@ -9,8 +9,8 @@ The other FigCraft skills name tools without a prefix (`find_similar`, `run_comm
 
 ## Check the connection
 
-1. Call `figcraft_diagnostics`. `attached: true` means the FigCraft app is open and edits show in its window. `attached: false` means a headless copy: edits are not in the window, and nothing is saved unless you `figcraft_save_file`.
-2. If no `figcraft_*` tool exists, the server did not start. Run `opencode mcp list` and look at the `figcraft` entry. The plugin starts `figcraft-cli mcp`; set the plugin option `command` or the environment variable `FIGCRAFT_CLI` to the full path of `figcraft-cli` if it is not found.
+1. Call `figcraft_diagnostics`. `attached: true` means the FigCraft app is open and edits show in its window. `attached: false` means a headless copy: edits are not in the window, and nothing is saved unless you `figcraft_save_file`. `figcraft_agent_folders` returns the folders where files may be read and written.
+2. If no `figcraft_*` tool exists, the server did not start. Run `opencode mcp list` and look at the `figcraft` entry. The plugin starts plain `figcraft-cli mcp`. That works only while the ArtCraft Launcher's agents switch is on for FigCraft; with the switch off the command exits with `headless mcp requires both --automation-read-root and --automation-write-root`. Turn the switch on, or set the plugin option `command` to a full array: the path of `figcraft-cli`, then `mcp`, `--headless`, `--automation-read-root`, DIR, `--automation-write-root`, DIR. Set `command` or the environment variable `FIGCRAFT_CLI` to the path of `figcraft-cli` if it is not found.
 3. After a FigCraft update, restart the FigCraft app and then OpenCode (`opencode service restart`) so both use the new build.
 
 ## Reading the other skills

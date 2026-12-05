@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.5.0 (2026-12-05)
+
+Checked against FigCraft 0.19.0 (73 tools, 22 listed with `--profile core`: 21 plus `more_tools`).
+
+- Connection: plain `figcraft-cli mcp` now follows the ArtCraft Launcher's agents switch and drives the open window; with the switch off it exits unless both `--automation-read-root` and `--automation-write-root` are given (run: `headless mcp requires both ...`). `--attach` is deprecated. `figcraft-use`, `figcraft-files`, the README and the OpenCode skill say so, show the headless command, and drop the `NOT LIVE` claim, which the new build no longer contains.
+- `agent_folders`: documented in `figcraft-use` and `figcraft-export-assets` as the way to find where files may be read and written.
+- `figcraft-export-assets`: `export_assets` is now the tool that writes a design's images and vectors into a folder, named by content hash, with `dryRun`. The tool that writes layers' saved export settings is `export_by_settings` (the old `export_assets`). Both are covered, and the write-root section follows the agent folders.
+- `figcraft-code-connect`: `component_mappings` (which components have code, `unmapped` filter) and `sync_mappings` (`import` and `export` of `figcraft.connect.json`).
+- `figcraft-design-to-code`: `design_context` (the designer's own values, with connected instances as code), `compare_design` (a capture of the built page against a frame) and the `implement_design` prompt. `get_design_context` is unchanged for callers (the engine command behind it is now `inspect.codeContext`).
+- Tool counts in `figcraft-use`: 73 tools; the core profile hides `agent_folders`, `component_mappings` and `sync_mappings`.
+- Not changed: `figcraft-prototype` (no prototype tool changed in this review).
+
 ## 0.4.0 (2026-11-12)
 
 - New skills: `figcraft-bulk-edits` (checkpoint, `scope.set` and `lock.set`, batch `assert` and `preview`, `maxAffected`, `changesets`, `check_changes`, `visual_diff`, and recipes for `fill_instances`, `swap_component`, `replace_color` and `command.each`) and `figcraft-copy-and-i18n` (`extract_text`, `apply_text`, `text.pseudoLocalize`). The plugin now has 20 skills.

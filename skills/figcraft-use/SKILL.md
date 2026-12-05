@@ -5,7 +5,7 @@ description: Foundation for driving FigCraft through its MCP tools: which tool t
 
 # figcraft-use
 
-FigCraft has no JavaScript execution tool like Figma's `use_figma`; for loops and conditions use `run_script` (Rhai, see figcraft-scripting). The server lists 67 tools (`figcraft-cli mcp --profile core` lists 21 plus `more_tools`, see Tool profiles); the generic ones are `create_node`, `set_properties`, `find_nodes`, `get_node`, `get_nodes`, `screenshot`, `batch` and `run_command`. Every menu item, panel action and shortcut is a command with an id (`node.set`, `layout.add`, `comment.reply`). Find ids with `list_commands`, run them with `run_command` or `batch`.
+FigCraft has no JavaScript execution tool like Figma's `use_figma`; for loops and conditions use `run_script` (Rhai, see figcraft-scripting). The server lists 73 tools (`--profile core` lists 21 plus `more_tools`, see Tool profiles); the generic ones are `create_node`, `set_properties`, `find_nodes`, `get_node`, `get_nodes`, `screenshot`, `batch` and `run_command`. Every menu item, panel action and shortcut is a command with an id (`node.set`, `layout.add`, `comment.reply`). Find ids with `list_commands`, run them with `run_command` or `batch`.
 
 ## When to use
 
@@ -29,6 +29,7 @@ Any read or write on a FigCraft document. The other figcraft skills assume you k
 | One layer in full | `get_node {id, depth, fields}` |
 | Look at it | `screenshot {ids, scale}`; `contact_sheet` for many frames |
 | Backend, open files, dirty state | `diagnostics` |
+| Folders you may read and write | `agent_folders` (see Connection) |
 
 `find_nodes`, `get_nodes`, `contact_sheet`, `get_selection` and `diagnostics` never change the selection or the view. Prefer them for reads.
 
@@ -117,9 +118,21 @@ After every write:
 3. `screenshot {"ids":[4],"scale":0.5}` of the frame you changed, not the whole page.
 4. For text, `check_contrast {}` returns `{checked, passed, failures}`.
 
+## Connection and folders
+
+`diagnostics` says which backend answers. `attached: true` means the FigCraft window is driven and edits show live. `attached: false` is a headless session: no window, one untitled document, edits live in this process until `save_file`.
+
+How the server is started decides this (docs/mcp.md, which also shows the client setup):
+
+- `figcraft-cli mcp`, after the ArtCraft Launcher's agents switch is turned on for FigCraft, sends each call to the open window. If the window is closed, the app's *When FigCraft is closed* preference decides: start it, run headless, or return an error. `--when-closed launch|headless|error` overrides that.
+- `figcraft-cli mcp --headless --automation-read-root DIR --automation-write-root DIR` always runs headless. Plain `figcraft-cli mcp` with the switch off refuses to start (it prints `headless mcp requires both --automation-read-root and --automation-write-root`, run here), and a client then reports that the server failed to connect.
+- `--attach PORT` still works but is deprecated.
+
+Files you read or write must sit inside folders the session allows; anything else fails with `automation path rejected: ...`. Call `agent_folders {}` first when a path is needed: it returns `{read_folder, write_folder, confined}` (ran headless: both folders came back and `confined` was true). A direction with no folder is `null`.
+
 ## Tool profiles
 
-`figcraft-cli mcp --profile core` (or `FIGCRAFT_MCP_PROFILE=core`; the flag wins, the default is `full`) lists 21 tools with short descriptions, plus `more_tools`. Calling a hidden tool is an error that says how to enable it ("tool check_contrast is hidden in the core profile ..."). `more_tools {"filter":"text"}` lists the hidden ones, one line each. Most hidden tools are also engine commands, so `run_command` still reaches them (`lint.layout` ran in the core profile). The profile is set when the server starts; the skills name tools as in `full`.
+`--profile core` (or `FIGCRAFT_MCP_PROFILE=core`; the flag wins, the default is `full`) lists 21 tools with short descriptions, plus `more_tools`. Calling a hidden tool is an error that says how to enable it ("tool check_contrast is hidden in the core profile ..."). `more_tools {"filter":"text"}` lists the hidden ones, one line each. Hidden tools include `agent_folders`, `component_mappings` and `sync_mappings`. Many hidden tools are also engine commands, so `run_command` still reaches them (`lint.layout` ran in the core profile; `codeConnect.import` and `inspect.compare` exist as commands, but no command named after `component_mappings` was found). The profile is set when the server starts; the skills name tools as in `full`.
 
 ## Write guards
 
@@ -135,5 +148,5 @@ Every write tool takes `maxAffected` (default 200 layers; a bigger change is ref
 - `diff_documents` and `compare_version` show what changed since a version (figcraft-files).
 - `screenshot` takes `ids`, not `where`. Resolve ids with `find_nodes` first.
 - A bad value fails the call and changes nothing: `node.set` with `x: "bad"` returns `x must be a number`.
-- With no FigCraft window running the server is headless: `diagnostics` shows `attached: false` and edits live in memory until you save (figcraft-files).
+- A server without a window is headless: `diagnostics` shows `attached: false` and edits live in memory until you save (figcraft-files).
 - Loops and conditions need `run_script` (figcraft-scripting), or `command.each` for one command over many layers (figcraft-bulk-edits); a fixed list of steps is a `batch`. `batch` has no loops: repeat structure with `edit.duplicate` and `node.adjust`.

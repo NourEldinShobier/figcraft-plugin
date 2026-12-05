@@ -11,8 +11,10 @@ Read figcraft-use first for the tool basics. This skill covers documents, saving
 
 `diagnostics` tells you which one you have.
 
-- Attached (`attached: true`): the MCP server drives the open FigCraft window. Edits show live. On attach the server switches the app's auto-save on (unless `FIGCRAFT_MCP_NO_AUTOSAVE=1`), so changes reach files that already have a path.
-- Headless (`attached: false`): no window. The server holds an in-process engine with one untitled document. Edits change that copy only and are lost when the server stops unless you save. If a window is open at the same time, tool results end with a `NOT LIVE` warning; saving the file lets the window reload it when its tab has no unsaved changes.
+- Attached (`attached: true`): the MCP server drives the open FigCraft window (through the ArtCraft Launcher's agents switch, or the deprecated `--attach`). Edits show live. When the server attaches it switches the app's auto-save on if it was off (unless `FIGCRAFT_MCP_NO_AUTOSAVE=1`), so changes reach files that already have a path (docs/mcp.md; not run here, no window was open).
+- Headless (`attached: false`): no window. The server holds an in-process engine with one untitled document. Edits change that copy only and are lost when the server stops unless you save. `diagnostics` says so in `backend`: save the file and let the window reload it.
+
+Saves and opens are confined to the folders `agent_folders` returns (figcraft-use, Connection and folders); a path outside them fails with `automation path rejected`.
 
 Auto-save only writes files that have a path. A new untitled document must be saved once with a path before anything is persisted.
 

@@ -9,11 +9,17 @@ const here = dirname(fileURLToPath(import.meta.url))
 // that exist only for OpenCode sit beside this file.
 const skillsDirs = [join(here, "..", "skills"), join(here, "skills")]
 
-/** The FigCraft command line (it serves MCP with `mcp`). Option `command` wins, then FIGCRAFT_CLI. */
+/** `mcp` plus the two roots from FIGCRAFT_READ_ROOT / FIGCRAFT_WRITE_ROOT, which 0.19.0 needs unless the launcher's agents switch names FigCraft. */
+function mcpArgs() {
+  const { FIGCRAFT_READ_ROOT: read, FIGCRAFT_WRITE_ROOT: write } = process.env
+  return read && write ? ["mcp", "--automation-read-root", read, "--automation-write-root", write] : ["mcp"]
+}
+
+/** The FigCraft command line. Option `command` wins, then FIGCRAFT_CLI. */
 function figcraftCommand(options) {
   if (Array.isArray(options?.command) && options.command.length > 0) return options.command
-  if (typeof options?.command === "string" && options.command) return [options.command, "mcp"]
-  if (process.env.FIGCRAFT_CLI) return [process.env.FIGCRAFT_CLI, "mcp"]
+  if (typeof options?.command === "string" && options.command) return [options.command, ...mcpArgs()]
+  if (process.env.FIGCRAFT_CLI) return [process.env.FIGCRAFT_CLI, ...mcpArgs()]
   const candidates = []
   if (process.platform === "win32" && process.env.LOCALAPPDATA) {
     candidates.push(join(process.env.LOCALAPPDATA, "Programs", "FigCraft", "figcraft-cli.exe"))
@@ -22,7 +28,7 @@ function figcraftCommand(options) {
     candidates.push(join(process.env.HOME, ".local", "bin", "figcraft-cli"), "/usr/local/bin/figcraft-cli")
   }
   const found = candidates.find((p) => existsSync(p))
-  return [found ?? "figcraft-cli", "mcp"]
+  return [found ?? "figcraft-cli", ...mcpArgs()]
 }
 
 /** `{name, description, body}` of a SKILL.md; the front matter holds only those two keys. */

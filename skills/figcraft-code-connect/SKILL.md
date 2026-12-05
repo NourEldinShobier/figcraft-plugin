@@ -15,13 +15,14 @@ FigCraft has no `.figma.tsx` template files and no publish step to a hosted serv
 
 ## Procedure
 
-1. **Find unlinked components.** `component.list` returns every component and set with its id and `instances` count. `get_code_connect_map {}` lists the links that exist (`{version: 1, links: [...]}`, filter with `language`).
+1. **Find unlinked components.** `component_mappings {"unmapped": true}` lists the components with no link; without `unmapped` it lists all, each as `{id, name, type, mapped, links, properties}` plus the totals `mapped` and `unmapped`. A link there carries `import`, `importPath`, `language`, `name`, `snippet` and `template`. The docs add per link the source file (checked under `root`, default the server's folder) and the design values that need translating; the run had neither. `component.list` still gives every component and set with its `instances` count. `get_code_connect_map {}` lists the links as the file stores them (`{version: 1, links: [...]}`, filter with `language`).
+   Before writing a component in the code project, run `component_mappings` and reuse a mapped one.
 2. **Read the component's properties.** `component.properties {"id": <set or component>}` gives the exact property names, types and options. Template placeholders use these names, spaces included (`{Has icon}`).
 3. **Find the code component** in the repository: its name, import path and prop names. Match each design property to a prop.
 4. **Write the template** from the code component's real signature.
 5. **Link it.** `add_code_connect_map {id, language, importPath, name, template}`. The result shows the rendered snippet for the component's default values and `unknown`, the placeholders that are not properties. Fix every name in `unknown`.
 6. **Check on an instance.** `get_code_connect_map {"id": <instance>}` returns `connected.code`; `inspect.code {"id": <frame>, "language": "react"}` on a frame containing the instance shows the snippet inline with its import line once at the top.
-7. **Keep it in the repo.** `run_command {"command": "codeConnect.export", "params": {"path": "figcraft.connect.json"}}` writes the file. Commit it. See "Publish".
+7. **Keep it in the repo.** `sync_mappings {"direction": "export", "path": "figcraft.connect.json"}` writes the file and returns `{links, path}`. Commit it. See "Publish".
 
 ## Templates
 
@@ -66,13 +67,16 @@ Calling `codeConnect.set {id, language}` with no template links a default: the c
 
 The file format is `{"version": 1, "links": [{"component", "language", "importPath", "name", "template"}]}`, sorted. A link names a component by its name, so one link applies to every component or set with that name.
 
-Import into an open document:
+Two tools move links between the repository and the open document, one undo step each:
 
 ```json
-["run_command", {"command": "codeConnect.import", "params": {"path": "figcraft.connect.json"}}]
+["sync_mappings", {"direction": "import", "path": "figcraft.connect.json"}]
+["sync_mappings", {"direction": "export", "path": "figcraft.connect.json"}]
 ```
 
-`json` (text) works instead of `path`. The result is `{linked, warnings}`; an entry whose component name is not in the file is skipped with `link 2: no component named "Nope"`. It is one undo step; limits are 5,000 links, 4 MB, templates up to 4,000 characters.
+`import` returned `{linked, warnings}` (ran: `linked: 1`). `export` writes the document's links, keeps the file's other keys and keeps links for components this document does not have (tool description). `path` defaults to `figcraft.connect.json` in the folder the server runs in; when file access is confined, give a path inside the write folder (`agent_folders`), or the call fails with `automation path rejected`. A missing file is an error. Run `import` first when `component_mappings` shows fewer links than the repository should have.
+
+The command `codeConnect.import` also takes `json` (text) instead of a path; an entry whose component name is not in the file is skipped with a warning (ran: `{"linked":0,"warnings":["link 1: no component named \"Nope\""]}`). Limits: 5,000 links, 4 MB, templates up to 4,000 characters.
 
 From a repository or CI, without a running app:
 

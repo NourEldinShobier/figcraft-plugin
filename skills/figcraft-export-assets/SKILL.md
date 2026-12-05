@@ -13,7 +13,8 @@ Pick the tool by what leaves FigCraft:
 |---|---|
 | One layer or a composite, one format | `export` |
 | Many layers x formats x scales | `export_many` |
-| Whatever has export settings on the layers | `export_assets` |
+| Whatever has export settings on the layers | `export_by_settings` |
+| Images and vectors for a code project, named by content | `export_assets` |
 | Variables as tokens | `export_tokens` |
 | Whole file as text for git | `export_source` |
 | Look at a design | `screenshot`, `contact_sheet` |
@@ -106,9 +107,9 @@ A path with no extension is a folder: `design.jsonl` (one sorted JSON object per
 - `contact_sheet` `{"ids":[2,4,5,7],"columns":2}` renders each layer on its own into one PNG with numbers, plus a legend `{frames: [{index, id, name, width, height}]}`. At most 64 layers; `scale` defaults to 0.25 and `maxSize` to 2400, and the scale is lowered when the sheet would pass `maxSize`. Use it to review every screen in one image.
 - `cvd` on `screenshot` or `export` (PNG only) shows deuteranopia, protanopia, tritanopia or achromatopsia.
 
-## Saved export settings: export_assets
+## Saved export settings: export_by_settings
 
-Set them once, then write everything in one call. A setting is a size, suffix and format per layer:
+This tool was called `export_assets` before FigCraft 0.19; `export_assets` is now a different tool (next section). Set the settings once, then write everything in one call. A setting is a size, suffix and format per layer:
 
 ```json
 {"command":"export.add","params":{"ids":[2],"setting":{"size":"2x","suffix":"@2x","format":"png"}}}
@@ -119,16 +120,26 @@ Set them once, then write everything in one call. A setting is a size, suffix an
 {"dir":"C:/path/out","root":2}
 ```
 
-`export_assets` writes every layer under `root` (default the page) that has settings, once per setting, named `<layer><suffix>.<format>` (`Screen A@2x.png`, `Row.svg`), plus `manifest.json`. Result: `{dir, written, files: [{name, id, format, scale, bytes, path}], manifest}`. A `/` in a layer name makes folders. Facts from runs:
+`export_by_settings` writes every layer under `root` (default the page) that has settings, once per setting, named `<layer><suffix>.<format>` (`Screen A@2x.png`, `Row2.svg`), plus `manifest.json`. Result: `{dir, written, files: [{name, id, format, scale, bytes, path}], manifest}`. A `/` in a layer name makes folders. Facts from runs on 0.19:
 
 - It creates `dir` when it does not exist.
-- An existing file of the same name is an error and nothing is written (`already in dir: Screen A@2x.png, manifest.json (pass overwrite: true)`); `overwrite: true` replaces.
-- `limit` (default and maximum 200) is not a page size: more files than `limit` is an error (`2 files would be written, over the limit of 1: pass a smaller root`). Narrow with `root`.
+- An existing file of the same name is an error and nothing is written (it names the files and says `pass overwrite: true`); `overwrite: true` replaces.
+- `limit` (default and maximum 200) is not a page size: more files than `limit` is an error. Narrow with `root`.
 - `dir` must be inside the write root, below.
+
+## Assets for a code project: export_assets
+
+`export_assets {ids?, dir, dryRun?}` takes the images and vectors in the selection (or `ids`, else the page) and writes each once into `dir`, named by a hash of its content, so a picture used by ten layers is one file. Run `dryRun: true` first (it needs no `dir`):
+
+```json
+{"ids":[2],"dryRun":true}
+```
+
+Result: `{assets: [{bytes, file, format, hash, layers: [{id, name}], source}], skipped}`. `source` is `original` (an image's own bytes, never re-encoded), `vector` or `rendered`; the docs say a layer's `adjustments` (filters, crop, rotation, opacity) are listed when the file does not carry them, so apply them in code. A real call with `dir` adds `path` per asset, `written` and `reused` (an existing identical file is not rewritten); with neither `dir` nor `dryRun` it fails with `pass dir, the folder to write to, or dryRun to list the assets`. A frame with an export setting came back as `source: "rendered"` (the setting's PNG); a plain frame with no image or vector listed nothing (`assets: []`). Fonts are never exported: the file holds only family and style names, which `design_context` lists (figcraft-design-to-code). Use the `layers` list to name each file for its use.
 
 ## Write root
 
-The server may be started with `--automation-write-root DIR`. Then writes outside DIR fail with `automation path rejected: <path> is outside the folders that may be written: <DIR>`, for `export {path}` and `export_many {dir}` (both confirmed; `export_assets {dir}` has the same rule); the docs list `save_file` and `open_file` too. Read the folder from the error or the server's `initialize` instructions and write there. Without that flag any path is allowed. With only a read root nothing can be written; export without `path` instead.
+A session confines file access to a write folder (from `--automation-write-root`, or the agent folder when started through the launcher). Writes outside it fail with `automation path rejected: <path> is outside the folders that may be written: <DIR>`, confirmed for `export {path}`, `export_many {dir}`, `export_by_settings {dir}` and `sync_mappings`; the docs list `export_assets`, `save_file` and `open_file` too. Call `agent_folders {}` (or read the error) and write inside `write_folder`. With no write folder (`null`) nothing can be written; export without `path` instead.
 
 ## When a result is too large
 
@@ -142,7 +153,8 @@ The server may be started with `--automation-write-root DIR`. Then writes outsid
 - `export` with no `ids` uses the selection, else every top-level layer of the page. Always pass `ids`.
 - Windows paths: forward slashes work. `export_many` results print `dir\icon/search.svg`, mixed separators, all valid.
 - `iconPreset` bakes transforms and uses the layer's box as `viewBox`; a frame with extra padding gives an SVG with that padding.
-- Export settings on layers (`export.add`) do not apply to `export` and `export_many`; they apply to `export_assets` (and `file.exportLayers`).
+- Export settings on layers (`export.add`) do not apply to `export` and `export_many`; they apply to `export_by_settings` (and `file.exportLayers`, which fails with `no export settings` when none exist). `export_assets` takes their output too, as `rendered` files.
+- Paths in the examples above (`C:/out/...`) must be replaced by a folder inside `write_folder`.
 
 ## Verify
 

@@ -19,9 +19,10 @@ FigCraft also ships an MCP prompt for this: `design_to_code` with arguments `fra
 4. **Linked components.** `get_code_connect_map {"language": "react"}` lists design components that already have code. For each instance in the frame, `get_code_connect_map {"id": <instance id>}` returns its `connected.import` line and snippet. Use those lines; do not rebuild the component. No link means the project may still have a matching component: search the repo by the component's name before writing a new one.
 5. **Tokens.** `get_variable_defs {"nodeId": 10}` returns `{name: value}` for every variable the layer and its descendants use, resolved in the layer's mode. `audit_tokens {"root": 10}` lists literal colours that equal a variable's default value; write those as the token, not the hex.
 6. **Reference code.** `get_design_context {"nodeId": 10, "language": "react"}` returns `code`, `properties` (each row can carry a `token` name), `variables`, `assets`, an `outline` and the extras listed below. `language` is any value `inspect.code` takes: `html` (default; HTML plus CSS), `css`, `react`, `tailwind`, `vue`, `leptos`, `swiftui`, `compose`, `flutter`, `arkui`. Output over 60,000 characters is cut and `codeTruncated` is true: request sub-frames instead.
+   For the values the designer set rather than generated markup, call `design_context {"ids": [10]}` (see "Design context" below).
 7. **Adapt.** Map tokens to the project's token system, replace markup with the project's components, keep the layout numbers. See "What the generated code looks like".
 8. **Assets.** `run_command {"command": "inspect.assets", "params": {"ids": [10]}}` lists layers with export settings, icons and images, each with a `kind`. Export what the code needs with `export {"ids": [id], "format": "svg"}` (or png with `scale`), or `export_many` for a set.
-9. **Check.** Render the result and compare with the screenshot. Then `check_contrast {"ids": [11]}` on text layers and, for icon frames, `lint_icons {"ids": [<icon-set frame>]}`. List anything in the design the code could not express.
+9. **Check.** Render the result and compare with the screenshot, or with `compare_design` (see below). Then `check_contrast {"ids": [11]}` on text layers and, for icon frames, `lint_icons {"ids": [<icon-set frame>]}`. List anything in the design the code could not express.
 
 ## Extras: include
 
@@ -40,6 +41,16 @@ FigCraft also ships an MCP prompt for this: `design_to_code` with arguments `fra
 Each list is capped at 100 entries; a `truncated` field names the lists that were cut. A linked instance already appears as its component call in `code`. If the file stores design guidelines, they come first in `hints`; read them in full with `get_design_guidelines`, and follow them.
 
 To turn a whole file's conventions into a rules file for the repo, use the MCP prompt `create_design_system_rules` (argument `target`, default `AGENTS.md`). It reads variables, styles, components, Code Connect and the stored guidelines, writes the file, and offers to store a summary with `run_command` `library.setGuidelines {text}` (up to 20 KB) after you agree.
+
+## Design context
+
+`design_context {ids?, scope?, depth?, maxNodes?, maxBytes?}` is one JSON read of what the designer set, with no generated markup. `scope` is `selection`, `page` or `document` (default the selection, or the page when nothing is selected). Run on a Card frame holding a linked Button instance it returned `nodes` (each layer split into `explicit`, `derived`, and `tokens` or `unsupported` when there are any), `components` with their `codeLinks`, `variables`, `styles`, `fonts`, `assets`, `responsive` and `missing` (here: the file stores no breakpoints). The linked instance carried `code: [{language, importPath, name, code}]` with the import and snippet: use it as written and do not rebuild the instance from its layers. A tree that does not fit comes back with `truncated`; ask again for the parts you need. `get_design_context` stays the tool for generated code in a language; use both when you want the code and the designer's raw values.
+
+The MCP prompt `implement_design {destination}` walks through `design_context`, `component_mappings`, `sync_mappings`, `export_assets` and `compare_design` for a selection (prompt text per the docs, not read here).
+
+## Compare the built page: compare_design
+
+`compare_design {id, image, density?, tolerance?}` checks a capture of the built page against a frame, component or instance (any other layer is refused). `viewport` in its result is the frame's size in CSS pixels: size the browser to it, save a screenshot to a file inside the read or write folder (`agent_folders`), then call it. Run: an identical capture gave `{total: 0, differences: [], changedPercent: 0.0}`; after the frame's rectangle changed colour and moved, it listed the rectangle as `kind: "color"` with `expected` and `actual` hex values, and the frame as `kind: "content"`. Kinds are `position` (with an `offset` in CSS pixels; not produced in my runs), `color` and `content`. A missing file is an error. Pass `density` for a capture taken at 2x. Fix the listed layers, capture again, and stop when `differences` is empty; fonts and antialiasing always differ a little, so do not chase `changedPercent`. A layer is listed only once at least 2% of its own pixels differ, so an empty list is not proof the pages match. `sameSize: false` in `capture` is the first thing to fix.
 
 ## Calls that were run
 
