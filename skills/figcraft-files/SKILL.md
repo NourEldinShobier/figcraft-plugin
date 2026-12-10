@@ -16,7 +16,9 @@ Read figcraft-use first for the tool basics. This skill covers documents, saving
 
 Saves and opens are confined to the folders `agent_folders` returns (figcraft-use, Connection and folders); a path outside them fails with `automation path rejected`.
 
-Auto-save only writes files that have a path. A new untitled document must be saved once with a path before anything is persisted.
+Auto-save only writes files that have a path. A new untitled document must be saved once with a path before anything is persisted. In the window, each edit restarts the 3 s wait, but a file is written at the latest 30 s after its first unsaved change.
+
+`diagnostics` lists per document `owner`, `untitled`, `hasFile`, `saved` (has a file and no unsaved changes), `dirty`, `changedOnDisk`, `lastSaved` and `autoSaveNote`. The note says when auto-save skips an untitled file, or when the file is outside your write folders: `save_file` is refused there, but the window's own auto-save may still write your edits to it. `lastSaved` is null for a file outside your folders.
 
 ## Create and save
 
@@ -44,7 +46,7 @@ as `open_file` arguments opens `.figcraft`, `.json`, `.fig`, `.sketch`, `.svg` o
 
 Confirmed headless behaviour: `open_file` adds the file as a new document but did not switch the active one. The following `create_node` without `document` still went into the old untitled document. Always pass `document` (or call `use_document`) right after opening.
 
-With an attached app, `open_file` opens the file in a background tab and makes it the target document, leaving the user's tab alone. `open_file {focus: true}` also switches the window to it (docs).
+With an attached app, `open_file` opens the file in a background tab and makes it the target document, leaving the user's tab alone. `open_file {focus: true}` also switches the window to it (docs). The window loads a new file in the background. If `open_file` times out, the file may still be loading: `inspect_ui` lists it under `opening`, and asking again waits for the same load and returns the same `id`. If the user cancels it, the call fails.
 
 ## Several documents
 
@@ -53,7 +55,7 @@ List them: `run_command {"command":"doc.list","params":{}}` returns `[{index, id
 ```json
 {"document":2,"where":{"name":"Home"},"props":{"name":"Home v2"}}
 ```
-for `set_properties`. These tools take `document`: `run_command`, `batch`, `create_node`, `set_properties`, `inspect_document`, `get_node`, `select`, `find_nodes`, `get_nodes`, `contact_sheet`, `export`, `screenshot`, `save_file`, `undo`, `redo`, and the version tools. A `document` is an id from `doc.list` or an open file's path.
+for `set_properties`. These tools take `document`: `run_command`, `batch`, `create_node`, `set_properties`, `inspect_document`, `get_node`, `select`, `find_nodes`, `get_nodes`, `contact_sheet`, `export`, `screenshot`, `save_file`, `undo`, `redo`, and the version tools. A `document` is an id from `doc.list` (number or text), an open file's path, or its name when only one open file has it (for a shared name the error lists their ids).
 
 Set a default: `use_document {"document":1}` makes later calls without `document` act on 1 (confirmed: `find_nodes` then found only layers of document 1). `use_document {"document":null}` clears it and calls go back to the file in front. `diagnostics` shows `target`.
 
@@ -69,7 +71,17 @@ Copy layers:
 ```json
 {"from":1,"to":2,"where":{"name":"Home"},"x":300,"y":0}
 ```
-for `copy_between_documents` returns `{copied, newIds, from, to}`. `x` and `y` are page coordinates of the pasted top-left and must be given together. The originals stay; `parent` (a layer in `to`) pastes into a frame. More than 200 layers is an error. The copy buffer is shared, so do not run two copies at the same moment from different agents.
+for `copy_between_documents` returns `{copied, newIds, from, to}`. `x` and `y` are page coordinates of the pasted top-left and must be given together. The originals stay; `parent` (a layer in `to`) pastes into a frame. More than 200 layers is an error. Errors from either file start with `source document N:` or `target document N:`. The copy buffer is shared, so do not run two copies at the same moment from different agents.
+
+## Closing and ownership
+
+`run_command {"command":"file.close","params":{},"document":2}` closes a file. On a file you opened, unsaved changes need `force: true`, which discards them.
+
+- A file you open or create belongs to your connection (`owner` in `diagnostics`). `file.close` on a file another connection opened is refused, naming it, even with `force`.
+- A file the user opened is closed by an agent only while it has no unsaved changes, even with `force`. The user opening an agent's file again takes it over.
+- `{"ifIdle":true}` closes only a file with no unsaved changes that the user has not worked on, and returns `{closed, reason?}`; a file it keeps is no longer yours.
+- When your connection ends, the clean files you opened and the user did not edit or open are closed. The rest stay open with no owner. A killed server leaves its files open and owned.
+- A call that names a closed file by its id says who closed it: `this client closed it`, `it was closed by the user` or `it was closed by another client (...)`.
 
 ## Versions
 

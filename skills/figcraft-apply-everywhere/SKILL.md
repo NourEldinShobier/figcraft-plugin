@@ -91,9 +91,9 @@ Force specific layers regardless of score:
 {"where":{"name":"Header","type":"FRAME"},"documents":"all","props":{"fill":"#0F766E"},"dryRun":true}
 ```
 
-- `find_similar` and `propagate_change` do not take `documents`. Call them once per file with `document` (an id from `run_command` `doc.list`, or a path).
+- `find_similar` and `propagate_change` do not take `documents`. Call them once per file with `document` (an id from `run_command` `doc.list`, a path, or a unique name).
 - `copy_between_documents` copies layers from one open file to another: `{"from":"<path or id>","to":"<path or id>","where":{"name":"Header"},"x":0,"y":400}` (use exactly one of `ids` or `where`). It copies, the originals stay, and the new layers have new ids (`newIds`) with no link to the originals.
-- Headless sessions hold several files only if they have different paths. Opening the same path twice reuses the same document; `copy_between_documents` with an id that is not open fails with `no open document 2`. `open_file` the second file first.
+- Headless sessions hold several files only if they have different paths. Opening the same path twice reuses the same document; `copy_between_documents` with an id that is not open fails with `source document 2: no open document 2 ...` (or `target document`). `open_file` the second file first.
 
 ## Pitfalls
 
@@ -106,13 +106,13 @@ Force specific layers regardless of score:
 ## Undo
 
 - `propagate_change` with `confirm` is one undo step: `undo` reverts all twins at once (confirmed: twin 9 went back to its old fill).
-- `undo` takes `document` for multi-file edits. Undoing in one file leaves the other changed.
+- `undo` takes `document` for multi-file edits. Undoing in one file leaves the other changed. It is refused for a step another agent made (figcraft-use).
 - Before a large multi-screen edit call `checkpoint` with a `name`; `restore_version` with the returned `id` and `"confirm":true` goes back, and is itself undoable. Afterwards `check_changes` and `visual_diff` with that checkpoint as `since` list new problems and the frames whose pixels changed (figcraft-bulk-edits).
 
 ## Verify
 
 1. `find_nodes` with `fill` or `name` to count how many layers now have the new value.
 2. `get_node` with `depth` 1 on one twin to confirm children.
-3. `contact_sheet` of the affected frames to compare screens in one image.
+3. `contact_sheet` of the affected frames to compare screens in one image (`items` for several files; figcraft-export-assets).
 
 The `apply_everywhere` prompt (`scope` "file" or "all") runs this same workflow.

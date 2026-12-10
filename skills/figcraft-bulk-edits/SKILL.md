@@ -45,6 +45,8 @@ It failed with `assertion contrast failed: 2 text layer(s) below AA contrast, e.
 
 ## Record and undo one task: changesets
 
+Where other agents edit the same file, `undo` is refused for their steps (figcraft-use). Revert a changeset instead. It holds every layer changed in the file between `begin` and `end`, including other agents' and the user's edits, and all of them share the one open changeset.
+
 ```json
 {"action":"begin","label":"Grey text"}
 ```

@@ -6,7 +6,7 @@ Every example in the skills was run against FigCraft's real engine (a headless M
 
 ## Install
 
-1. Install FigCraft (0.19 or newer) and register its MCP server. Either turn on the ArtCraft Launcher's agents switch for FigCraft and register the plain command, which then drives the open FigCraft window:
+1. Install FigCraft (0.20 or newer) and register its MCP server. Either turn on the ArtCraft Launcher's agents switch for FigCraft and register the plain command, which then drives the open FigCraft window:
 
    ```bash
    claude mcp add figcraft -- figcraft-cli mcp
@@ -27,7 +27,7 @@ Every example in the skills was run against FigCraft's real engine (a headless M
    /plugin install figcraft@figcraft
    ```
 
-Skills refer to tools by bare name (`find_similar`, `run_command`), so they work whatever name the server is registered under. The skills were last run against FigCraft 0.19.0 (73 tools; 21 plus `more_tools` with `--profile core`).
+Skills refer to tools by bare name (`find_similar`, `run_command`), so they work whatever name the server is registered under. The skills were last run against FigCraft 0.19.0 (73 tools; 21 plus `more_tools` with `--profile core`); the 0.20.0 changes were checked against its source only.
 
 ## Skills
 

@@ -18,7 +18,7 @@ Creating tokens, styles or components from nothing, or adding to an existing sys
 1. **Look first.** `search_design_system {"query": ""}` lists every component, variable and style. `run_command {"command": "variable.list", "params": {}}` shows collections, modes and values. Reuse what exists; do not create a second `Color` collection.
 2. **Checkpoint.** `checkpoint {"name": "before library"}`. `restore_version {"id": "<id>", "confirm": true}` goes back.
 3. **Variables, one batch.** Collections first, then variables. A variable's `value` is for the default mode, `values` is `{modeName: value}`. An alias is `{"alias": "<variable name or id>"}` and may point at a variable created earlier in the same batch.
-4. **Base layers** with `node.create`, naming each step with `as` and passing `{"$ref": "name"}` to later steps. Colours bind with `{"$var": "Collection/group/name"}` in `props.fill` or `props.stroke`.
+4. **Base layers** with `node.create`, naming each step with `as` and passing `{"$ref": "name"}` to later steps. Colours bind with `{"$var": "Collection/group/name"}` in `props.fill` or `props.stroke` (not inside `fills` or `strokes`).
 5. **Bind everything else** (`cornerRadius`, `gap`, `paddingHorizontal`, `width`, `opacity`, `characters`, ...) with `variable.bind {ids, field, variable}`.
 6. **Styles.** Text styles and effect styles with `style.create`. Use variables, not paint styles, for colour (see pitfalls).
 7. **Component.** `component.create`, then `component.addProperty` for text, boolean or instance-swap properties, then `component.addVariant`.

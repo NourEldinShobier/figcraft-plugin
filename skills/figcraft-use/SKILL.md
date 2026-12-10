@@ -37,7 +37,7 @@ Any read or write on a FigCraft document. The other figcraft skills assume you k
 
 1. Coordinates: x right, y down, page units. `create_node` and `set_properties` take x/y relative to the parent (page coordinates when there is no parent). `absoluteBounds` in results is in page coordinates. Confirmed: a chip at x 10, y 20 in a frame at 500, 300 reports `absoluteBounds` x 510, y 320.
 2. Ids are integers and belong to one document. Anywhere an id is accepted you can also write `"#12"` or `"figcraft://node/12"` (both ran). Two open documents can both have a layer 2. Pass `document` whenever more than one is open.
-3. Children of an auto layout frame are placed by the layout. Set `layout`, `gap`, `padding`, `mainAlign`, `crossAlign` (`min|center|max|baseline`) and `sizingH`/`sizingV` (`fixed|hug|fill`) instead of x/y. `crossAlign: "stretch"` is rejected; make the children `sizingH: "fill"`.
+3. Children of an auto layout frame are placed by the layout. Set `layout`, `gap`, `padding`, `mainAlign`, `crossAlign` (`min|center|max|baseline`) and `sizingH`/`sizingV` (`fixed|hug|fill`) instead of x/y. `crossAlign: "stretch"` is rejected; make the children `sizingH: "fill"`. `fill` on a layer whose parent has no auto layout takes the parent's width or height once, stays Fixed and returns a warning; directly on the page it is refused. `node.reparent` keeps an absolute layer absolute; pass `keepAbsolute: false` to have it join the new parent's auto layout.
 4. A frame created with `layout` and no size is a fixed 100 px frame. Pass `sizingH` and `sizingV` as `"hug"` to wrap content.
 5. New layers become the selection, and commands without `ids` act on the selection, which may be the user's. Always pass `ids`, `where` or `list`. Add `keepSelection: true` to leave the user's selection alone.
 6. Colours are `"#RRGGBB"` or `"#RRGGBBAA"`. `fill: "none"` removes a fill.
@@ -96,7 +96,8 @@ Two more batch features (details and runs in figcraft-bulk-edits). A step `{"ass
 ## Undo, history, checkpoints
 
 - `undo` and `redo` step through history. One batch is one undo step.
-- `history {limit}` lists steps with `label` and `changedIds`. `history {revertTo: n}` goes back several steps at once.
+- The history is one stack per file. `undo` or `redo` of a step made by another agent connection is refused, naming it; ask it, ask the user to undo in the window, or revert a changeset you recorded (`changesets`, figcraft-bulk-edits). The user's steps are not protected: your `undo` can revert them, so pass `ifRev`. This check is skipped in live sessions.
+- `history {limit}` lists steps with `label` and `changedIds`. `history {revertTo: n}` goes back several steps at once, and is refused when one of them is another agent's.
 - `checkpoint {name}` saves a named version before a big change. `restore_version {id, confirm: true}` returns to it (see figcraft-files).
 
 ## Cheap reads
@@ -130,6 +131,8 @@ How the server is started decides this (docs/mcp.md, which also shows the client
 
 Files you read or write must sit inside folders the session allows; anything else fails with `automation path rejected: ...`. Call `agent_folders {}` first when a path is needed: it returns `{read_folder, write_folder, confined}` (ran headless: both folders came back and `confined` was true). A direction with no folder is `null`.
 
+Only the user widens these folders: in the window under Preferences > AI agents; for a headless session with more `--automation-read-root` / `--automation-write-root` flags (each repeatable); for an app started with those flags, by restarting it with more. Every write folder is writable by every agent, so ask for the project folder, not a parent such as the home folder.
+
 ## Tool profiles
 
 `--profile core` (or `FIGCRAFT_MCP_PROFILE=core`; the flag wins, the default is `full`) lists 21 tools with short descriptions, plus `more_tools`. Calling a hidden tool is an error that says how to enable it ("tool check_contrast is hidden in the core profile ..."). `more_tools {"filter":"text"}` lists the hidden ones, one line each. Hidden tools include `agent_folders`, `component_mappings` and `sync_mappings`. Many hidden tools are also engine commands, so `run_command` still reaches them (`lint.layout` ran in the core profile; `codeConnect.import` and `inspect.compare` exist as commands, but no command named after `component_mappings` was found). The profile is set when the server starts; the skills name tools as in `full`.
@@ -145,6 +148,7 @@ Every write tool takes `maxAffected` (default 200 layers; a bigger change is ref
 ## Pitfalls
 
 - `list_commands` pages: `limit` and `offset` walk past the first 400, and a `filter` narrows first.
+- An unknown command id is refused, with `did you mean ...?` when a real id is close. `node.delete` is an alias of `edit.delete`.
 - `diff_documents` and `compare_version` show what changed since a version (figcraft-files).
 - `screenshot` takes `ids`, not `where`. Resolve ids with `find_nodes` first.
 - A bad value fails the call and changes nothing: `node.set` with `x: "bad"` returns `x must be a number`.

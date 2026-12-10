@@ -14,8 +14,8 @@ Read figcraft-use first for ids vs selection, `dryRun` and the verify loop.
 | Function | Does |
 |---|---|
 | `cmd("id", #{params})` | Runs any engine command (ids from `list_commands`) and returns its result as a map. `cmd("id")` takes no params. |
-| `find(#{filters})` | Array of ids from `node.find` (`name`, `nameGlob`, `type`, `parent`, ...). At most 1000; more matches is an error, so narrow the filters. |
-| `get(id)` | The layer as a map (`width`, `name`, `fills`, ...). |
+| `find(#{filters})` | Array of ids from `node.find` (`name`, `nameGlob`, `type`, `parent`, ...). `parent` without `page` works on whichever page that layer is. At most 1000; more matches is an error, so narrow the filters. |
+| `get(id)` | The layer as a map (`width`, `name`, `fills`, ...). A large frame can exceed the data limits: `get(id, #{depth: 0})` returns `childCount` instead of `children`. |
 | `log("text")` | Adds a line to `logs`. `print` also logs. |
 
 The last expression is returned as `value`. Maps are `#{x: 10}`, arrays `[1, 2]`, ids are integers. `for`, `while`, `if`, `let`, `fn`, `try`/`catch` and string methods such as `to_upper()` work.
@@ -56,7 +56,7 @@ It returned `2`.
 
 ## Errors
 
-An error names the line and column, shows that line and says nothing was changed:
+An error names the line and column, shows that line and says nothing was changed. It also carries the last 10 log lines:
 
 ```
 script error at line 1, column 9: Syntax error: Unexpected ';'
@@ -69,8 +69,8 @@ An uncaught failing command stops the script the same way (`Runtime error: no su
 ## Limits
 
 - No files, no `import` (a reserved word), no `eval`, no clock. Commands that touch files or the app, undo and redo, `command.batch` and `script.*` are refused: `` `file.save` isn't available to plugins and scripts``.
-- `maxOperations` defaults to 200000 and goes up to 5000000. An endless loop with `maxOperations: 1000` stopped with `the script used more than 1000 operations (an endless loop?)`. At most 10000 commands, 100000 bytes of code, arrays of 1000 items, maps of 250 keys, strings of 1 MB, call depth 32.
-- Nothing limits wall-clock time, so one command on a huge document can still be slow. Test on a small selection first.
+- `maxOperations` defaults to 200000 and goes up to 5000000. An endless loop with `maxOperations: 1000` stopped with `the script used more than 1000 operations (an endless loop?)`. At most 10000 commands, 100000 bytes of code, arrays of 1000 items, maps of 1000 keys, strings of 1 MB, call depth 32.
+- `timeoutMs` (default 20000, up to 60000) is the time budget. It is checked when the script calls `cmd`, `find` or `get`; past it that call fails, and unless the script catches the error, nothing is changed. With an attached app the script runs on the window's UI thread, so a long one freezes the window. Test on a small selection first and split large jobs.
 
 ## Pitfalls
 
@@ -80,4 +80,4 @@ An uncaught failing command stops the script the same way (`Runtime error: no su
 
 ## Verify
 
-Check `created` and `changed` against what you expected, `get_nodes` or `screenshot` the result, and `undo` once to remove the whole script.
+Check `created` and `changed` against what you expected, `get_nodes` or `screenshot` the result, and `undo` once to remove the whole script (refused if another agent edited since; figcraft-use).

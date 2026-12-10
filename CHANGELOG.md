@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.6.0 (2026-12-10)
+
+Checked against the FigCraft 0.20.0 source, not by running tools.
+
+- Several agents: `undo`, `redo` and `history {revertTo}` refuse another connection's step; opened files have an owner and `file.close` refuses the others (`figcraft-use`, `figcraft-files`, pointers in `figcraft-bulk-edits`, `figcraft-apply-everywhere`, `figcraft-scripting`).
+- `figcraft-scripting`: `timeoutMs`, the UI thread freeze, `get(id, #{depth: 0})`, `find` by `parent` across pages, the last log lines in errors.
+- `figcraft-use`: `fill` sizing without auto layout warns, `node.reparent` `keepAbsolute`, the `node.delete` alias and did-you-mean, how the user widens the agent folders.
+- `figcraft-files`: `diagnostics` save state, the 30 s auto-save limit, background file loading, documents by name, `copy_between_documents` errors.
+- `figcraft-audit-design`: `lint_layout` `depth`, `scope`, `byParent` and skipped overlaps. `figcraft-export-assets`: `contact_sheet` `items`.
+- Removed false claims: nothing limits a script's wall-clock time, script maps hold 250 keys.
+- README: FigCraft 0.20 or newer.
+
 ## 0.5.0 (2026-12-05)
 
 Checked against FigCraft 0.19.0 (73 tools, 22 listed with `--profile core`: 21 plus `more_tools`).
