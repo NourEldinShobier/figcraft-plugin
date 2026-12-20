@@ -73,6 +73,8 @@ Copy layers:
 ```
 for `copy_between_documents` returns `{copied, newIds, from, to}`. `x` and `y` are page coordinates of the pasted top-left and must be given together. The originals stay; `parent` (a layer in `to`) pastes into a frame. More than 200 layers is an error. Errors from either file start with `source document N:` or `target document N:`. The copy buffer is shared, so do not run two copies at the same moment from different agents.
 
+To copy a whole page, pass `page` (a page id of `from`, from `page.list`) instead of `ids`/`where`, optionally with `name`; not with `parent`, `x` or `y`. It runs `page.copy` in `from` and `page.paste` in `to`, copies layers, colour, guides, flows, prototype settings and timeline, and adds a new page after the one `to` shows, which `to` then shows. Returns `{page, from, to}`. In one file, `page.copy` / `page.paste` and the page duplicate command do the same. A layer link `figcraft://node/<id>?file=<path>` names the file too; `node.open` opens it and goes to the layer.
+
 ## Closing and ownership
 
 `run_command {"command":"file.close","params":{},"document":2}` closes a file. On a file you opened, unsaved changes need `force: true`, which discards them.
