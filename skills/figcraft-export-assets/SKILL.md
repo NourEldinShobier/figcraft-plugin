@@ -57,6 +57,8 @@ It returned `pages: 4` for four frames, one page per frame.
 
 Several ids in one `export` call are composited into one image. Use `export_many` for one file per layer.
 
+`file.exportMany {dir, skipUnchanged: true}` leaves identical files untouched (needs `dir`); `export_many` takes it too. `{key}` works in `naming`. From a shell, `figcraft-cli export file.figcraft --node A --node B -o dir --naming "{key}.{ext}"`; an ambiguous name is an error.
+
 ### Icon sets
 
 ```json

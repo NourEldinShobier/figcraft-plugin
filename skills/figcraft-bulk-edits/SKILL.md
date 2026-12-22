@@ -61,6 +61,8 @@ Every mutating result's `changed` now carries `"changeset":"Grey text"`. `{"acti
 
 After a revert, `check_changes` returned `new: 0` and `visual_diff` returned `changed: []`.
 
+To compare two files by pixels from a shell, use `figcraft-cli visual-diff OLD NEW --sheet changed.png` (figcraft-files). To rebuild screens repeatably, use `node.upsert` (figcraft-use).
+
 ## Recipes
 
 ### Data merge: fill_instances

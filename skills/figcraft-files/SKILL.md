@@ -85,6 +85,12 @@ To copy a whole page, pass `page` (a page id of `from`, from `page.list`) instea
 - When your connection ends, the clean files you opened and the user did not edit or open are closed. The rest stay open with no owner. A killed server leaves its files open and owned.
 - A call that names a closed file by its id says who closed it: `this client closed it`, `it was closed by the user` or `it was closed by another client (...)`.
 
+## Outside folders, disk conflicts, closed files
+
+- `open_file {reload: true}` and `file.revert` can re-read a file outside your folders only if it is already open with no unsaved changes. The person adds folders in Preferences > AI agents.
+- Auto-save never overwrites a newer file on disk. The app shows "Changed on disk" with "Reload" (asks before discarding unsaved changes) or "Keep mine as a copy" (`<name> copy.figcraft`).
+- The error for a call on a closed document id ends with `; its file was <path>` when the path is readable; agents get it only when confined to folders.
+
 ## Versions
 
 Versions live inside the file and persist once the file is saved.
@@ -115,6 +121,8 @@ For the new problems and the changed frames since a checkpoint, use `check_chang
 - `version` (an id from `list_versions`) against the current file: layers match by id. Result: `counts {added, removed, moved, changed}`, `changed: [{id, path, type, changes: [{prop, old, new}]}]` (a rename and a width change on one frame came back as `name` and `width` rows), `added`/`removed` (top layer of each subtree, with a `layers` count), `moved: [{from, to}]`, `identical`.
 - `a` and `b` (document ids from `doc.list`; `b` defaults to the file in front) compare two files: layers match by page and name path. `changed` rows then carry `idInA`.
 - At most 8 properties per layer (`moreProps`), values clipped to 80 characters, `limit` 50 by default (max 1000) with `truncated`. Z-order changes are not reported. For every property of one frame use `compare_version`.
+
+Without MCP, `figcraft-cli visual-diff OLD NEW [--match name|key] [--sheet changed.png]` compares the top-level frames and sections of all pages of two files by pixels and prints `{unchanged, changed:[{name,changedPercent}], added, removed}`, plus `ambiguous` (duplicate names or keys), `unkeyed`, `skipped`, `sheets` when relevant. 21 frames per sheet (`changed.png`, `changed-2.png`). Exit 0 even when frames differ.
 
 ## Procedure for a typical task
 

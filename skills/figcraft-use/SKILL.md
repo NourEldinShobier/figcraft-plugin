@@ -75,6 +75,16 @@ Save a set once and reuse it: `run_command {"command":"list.save","params":{"nam
 
 `node.adjust` changes by amounts: `{"command":"node.adjust","params":{"where":{"name":"Chip"},"dy":10}}` moved two chips from y 20 to y 30. Layers a property does not apply to are listed in `skipped`.
 
+`nameNot` (a glob or `{regex}`, no look-around) excludes names in `node.find` and `where`.
+
+## Upsert, viewBox, icons, ink gaps
+
+- `node.upsert {key, type, parent?, replaceChildren?, ...}` creates a layer by key or updates it in place (id, position and comments kept). `replaceChildren` swaps its children and reports `deletedCount`; without it children stay. A wrong type is an error. On update `parent`/`index` are ignored and `points`/`closed` are refused.
+- `viewBox: [x,y,w,h]` on `node.create` and `vector.create`: `x`/`y` is the box's top left, `width`/`height` scale the box, stroke width stays.
+- `icons.insert` takes `parent`, `strokeWeight`, `size`, `x`, `y`. `x`/`y` is the box's top left (not the centre), relative to `parent`.
+- `icons.addLibrary {folder, id}` copies a folder's `.svg` files (no links; 256 KB each, 64 MB, 10000 files; names a-z, 0-9, `-`, others skipped). The same id replaces; `icons.removeLibrary {id}` deletes it.
+- `measure.ink {ids? | where, tolerance?}` returns `{results:[{id,left,right,top,bottom,unequal}]}`: visible ink gaps from each frame edge, excluding the frame's fill, stroke and effects.
+
 ## batch and $ref
 
 `batch` runs its steps as one undo step, all or nothing. Name a step with `as`, then write `{"$ref":"name"}` where a later step needs its id. This builds a tree without guessing ids:

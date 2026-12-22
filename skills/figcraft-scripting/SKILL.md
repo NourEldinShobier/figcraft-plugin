@@ -78,6 +78,15 @@ An uncaught failing command stops the script the same way (`Runtime error: no su
 - `ifRev` works on `run_script` like on other writes (figcraft-use).
 - To carry a change to the same element on every screen, use `propagate_change` (figcraft-apply-everywhere), which previews first; a script suits creating layers or rule-based editing.
 
+## CLI: figcraft-cli run
+
+`figcraft-cli run <script.json|jsonl>` runs command steps without MCP:
+
+- `--check` lists every unknown command or parameter and bad `$ref`/`$step`; runs and writes nothing.
+- `--on-error continue` rolls back only failed steps, skips their dependents, exits 1 and never replaces the `--in` file (a different `--out` gets the partly applied document).
+- `--timings` ends stdout with one JSON line: load, steps and save phases, per-command totals, 10 slowest steps.
+- A step using `node.upsert` (figcraft-use) keeps re-runs from duplicating layers.
+
 ## Verify
 
 Check `created` and `changed` against what you expected, `get_nodes` or `screenshot` the result, and `undo` once to remove the whole script (refused if another agent edited since; figcraft-use).
