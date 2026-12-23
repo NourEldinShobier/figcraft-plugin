@@ -11,7 +11,7 @@ Read figcraft-use first for ids vs selection, `batch`, `dryRun` and `ifRev`. Thi
 
 1. Checkpoint: `checkpoint {"name":"before-restyle"}`. Keep the returned `id`. The checks below take it as `since`: the `id` string, or the integer index from `list_versions` (`0` is the oldest). A name is refused with `no version`.
 2. Optional guards, below: `scope.set` to fence your edits, `lock.set` to protect layers.
-3. Preview. `dryRun: true` on `set_properties`, `run_command` and the three recipe tools returns `wouldChange` and changes nothing. A batch can also run for real and roll back: `batch {"preview":true,...}` returns `{preview, rolledBack, results, diff}` where `diff` lists each changed layer with old and new values.
+3. Preview. `dryRun: true` on `set_properties`, `run_command` and the three recipe tools returns `wouldChange` and changes nothing. A batch can also run for real and roll back: `batch {"preview":true,...}` returns `{preview, rolledBack, results, diff}` where `diff` lists each changed layer with old and new values. A batch preview is refused when a step acts outside the document (a save, an export to a path, a library, a setting): run that step on its own.
 4. Apply inside `changesets begin` / `end`, so the whole task is one named, revertable unit.
 5. Verify with `check_changes` and `visual_diff`.
 6. Wrong? `changesets revert`, or `restore_version` with the checkpoint (figcraft-files).
@@ -23,6 +23,8 @@ Every write tool and `batch` takes `maxAffected` (default 200, or the server's `
 ```
 refused: node.set would change 2 layers, more than maxAffected 1 (sample ids: 3, 4). Nothing was changed. Narrow the target (ids, where) or pass confirm: true to apply it anyway
 ```
+
+A batch that mixes edits with a save or a selection step is counted too: the edits are counted first, and the save runs once, only after the count passes.
 
 Set it to the number you expect, so a `where` that matches too much fails instead of landing. Raise it or add `confirm: true` only after a dry run showed the count is right. `propagate_change` takes a larger `maxAffected` instead of `confirm`.
 

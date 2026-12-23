@@ -36,6 +36,7 @@ as `save_file` arguments saves the document. Confirmed:
 - `run_command {"command":"file.saveAs","params":{"path":"C:/work/copy"}}` adds `.figcraft` when the path has no extension and returns `{bytes, path}`.
 - A `.fig` path writes an experimental export copy and returns `warnings`.
 - If another program changed the file on disk, `file.save` is refused until you pass `overwrite: true` (docs); check `changedOnDisk` in `diagnostics` first.
+- `file.saveAs` and `file.save` with a path onto another existing `.figcraft` that holds saved versions or branches are refused (saving would delete them) until you pass `overwrite: true`. Choose another path, or pass it only when replacing them is intended.
 
 ## Open files
 
@@ -57,7 +58,7 @@ List them: `run_command {"command":"doc.list","params":{}}` returns `[{index, id
 ```
 for `set_properties`. These tools take `document`: `run_command`, `batch`, `create_node`, `set_properties`, `inspect_document`, `get_node`, `select`, `find_nodes`, `get_nodes`, `contact_sheet`, `export`, `screenshot`, `save_file`, `undo`, `redo`, and the version tools. A `document` is an id from `doc.list` (number or text), an open file's path, or its name when only one open file has it (for a shared name the error lists their ids).
 
-Set a default: `use_document {"document":1}` makes later calls without `document` act on 1 (confirmed: `find_nodes` then found only layers of document 1). `use_document {"document":null}` clears it and calls go back to the file in front. `diagnostics` shows `target`.
+Set a default: `use_document {"document":1}` makes later calls without `document` act on 1 (confirmed: `find_nodes` then found only layers of document 1). `use_document {"document":null}` clears it and calls go back to the file in front. `diagnostics` shows `target`. If the target file is closed, reloaded or reverted, or the app restarts (document numbers start over), reads go on in the file in front with a notice and the next write is refused once, naming the document. Choose a file again with `open_file` or `use_document`, or pass `document`; repeating the write as it is lands in the file in front.
 
 Run one call in every file:
 
@@ -77,7 +78,7 @@ To copy a whole page, pass `page` (a page id of `from`, from `page.list`) instea
 
 ## Closing and ownership
 
-`run_command {"command":"file.close","params":{},"document":2}` closes a file. On a file you opened, unsaved changes need `force: true`, which discards them.
+`run_command {"command":"file.close","params":{},"document":2}` closes a file. On a file you opened, unsaved changes need `force: true`, which discards them. `file.revert` and a forced `file.close` are refused when the unsaved changes are the user's: run `file.save` first or leave the file open.
 
 - A file you open or create belongs to your connection (`owner` in `diagnostics`). `file.close` on a file another connection opened is refused, naming it, even with `force`.
 - A file the user opened is closed by an agent only while it has no unsaved changes, even with `force`. The user opening an agent's file again takes it over.
